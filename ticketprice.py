@@ -1,24 +1,33 @@
-MIN_PRICE = 1000
-BAGGAGE_LIMIT = 20
-BAGGAGE_FEE = 500
-BUSINESS_COEF = 1.5
-
-
-def calculate_ticket_price(base_price, baggage_weight, service_class):
-    if base_price < MIN_PRICE:
-        raise ValueError("Базовая стоимость ниже минимального тарифа")
+async def calculate_ticket_price(
+    base_price: float,
+    baggage_weight: float,
+    service_class: str,
+    passport: str,
+    loyalty_service
+):
+    if base_price < 1000:
+        raise ValueError("Цена ниже минимального значения")
 
     if baggage_weight < 0:
         raise ValueError("Вес багажа не может быть отрицательным")
 
-    total = base_price
-
-    if baggage_weight > BAGGAGE_LIMIT:
-        total += BAGGAGE_FEE
-
-    if service_class == "business":
-        total *= BUSINESS_COEF
-    elif service_class != "economy":
+    if service_class not in ("economy", "business"):
         raise ValueError("Некорректный класс обслуживания")
 
-    return total
+    price = base_price
+
+    if baggage_weight > 20:
+        price += 500
+
+    if service_class == "business":
+        price *= 1.5
+
+    # Асинхронный вызов внешнего сервиса
+    try:
+        discount = await loyalty_service.get_discount(passport)
+    except Exception:
+        discount = 0.0
+
+    price *= (1 - discount)
+
+    return price
